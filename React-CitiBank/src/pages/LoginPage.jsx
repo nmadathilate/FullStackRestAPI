@@ -15,8 +15,8 @@ function LoginPage({ onLogin }) {
     setError(null)
     setSubmitting(true)
     try {
-      const user = await loginUser({ username, password })
-      if (onLogin) onLogin(user)   // hand the logged-in user up to App
+      const data = await loginUser({ username, password })
+      onLogin(data)   // hand the logged-in user up to App
       navigate('/')                // send them home on success
     } catch (err) {
       setError(err.message)        // e.g. "Invalid username or password"

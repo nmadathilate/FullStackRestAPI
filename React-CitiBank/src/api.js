@@ -1,11 +1,29 @@
 //Base URL comes from env file, falls back to localhost:8000
 const BASE_URL=import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
+
+//helpers for jwt token storage in localStorage
+const TOKEN_KEY = 'jwt_token';
+export function getToken() {
+    return localStorage.getItem(TOKEN_KEY);
+}
+export function setToken(token) {
+    localStorage.setItem(TOKEN_KEY, token);
+}
+export function clearToken() {
+    localStorage.removeItem(TOKEN_KEY);
+}
+
 //Function that talks to the backend API, 
 // takes a path and options object, 
 // returns a promise that resolves to the JSON response
 async function request(path, options={}) {
-    const res = await fetch(`${BASE_URL}${path}`, options);
+    const token = getToken();
+    const headers = {...options.headers};
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
+    const res = await fetch(`${BASE_URL}${path}`, { ...options, headers });
     if (!res.ok) {
         // FastAPI sends errors as { "detail": "..." }. Surface that message
         // if it's there; otherwise fall back to the status code.

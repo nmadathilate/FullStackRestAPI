@@ -2,12 +2,14 @@ import bcrypt
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from services.user_service import UserService
+from services.auth_service import AuthService
 from typing import Optional
 from pymongo.errors import DuplicateKeyError
 
+
 #dependency injection for the user service. 
 user_service = UserService()
-
+auth_service = AuthService(user_service)
 #Creates user 
 class UserCreate(BaseModel):
     username: str
@@ -31,6 +33,10 @@ class UserResponse(BaseModel):
     last_name: str
     email: str
 
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"  
+    user: UserResponse
 #Login credentials come in as a JSON body (keeps the password out of the URL)
 class LoginRequest(BaseModel):
     username: str
@@ -52,19 +58,17 @@ def create_user(user: UserCreate):
     except DuplicateKeyError:
         raise HTTPException(status_code=409, detail="Username already exists")
 
-@router.post("/users/login", response_model=UserResponse)
+@router.post("/users/login", response_model=TokenResponse)
 def login_user(credentials: LoginRequest):
-    user = user_service.get_user_by_username(credentials.username)
+    user = auth_service.authenticate_user(credentials.username, credentials.password)
     # Fail closed if: no such user, the user has no stored password (e.g. seed
     # data), or the password doesn't match. Same generic 401 for every case so
     # we don't leak which usernames exist.
-    if (
-        user is None
-        or user.get("password") is None
-        or not bcrypt.checkpw(credentials.password.encode("utf-8"), user["password"])
-    ):
+    if user is None:
         raise HTTPException(status_code=401, detail="Invalid username or password")
-    return user
+    # Generate a JWT token for the authenticated user
+    access_token = auth_service.create_access_token({"sub": str(user["id"])})
+    return TokenResponse(access_token=access_token, user=UserResponse(**user))  # Unpack user dict into UserResponse model
 
 @router.patch("/users/{user_id}", response_model=UserResponse)
 def update_user(user_id: int, updated_fields: UserUpdate):

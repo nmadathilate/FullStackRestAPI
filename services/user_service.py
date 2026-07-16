@@ -12,6 +12,9 @@ class UserService:
     def get_user_by_username(self, username):
         return self.user_repository.get_user_by_username(username)
     
+    def get_user_by_id(self, user_id):
+        return self.user_repository.get_user(user_id)
+    
     def create_user(self, user):
         # Hash the password before storing it
         if 'password' in user:

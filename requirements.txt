@@ -5,3 +5,4 @@ h11==0.14.0
 httpx==0.28.1           
 uvicorn[standard]==0.23.2
 sqlparse==0.5.5
+pyjwt==2.8.0
